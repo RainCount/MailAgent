@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+backend/msal_token_cache.bin
+backend/delta_links.json
+node_modules/
+dist/
+.DS_Store
+.eslintcache
+*.log

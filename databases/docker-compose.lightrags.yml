@@ -1,0 +1,41 @@
+version: "3.8"
+
+networks:
+  ragnet:
+    external: true   # 使用上面数据库 compose 定义好的网络
+
+x-lightrag-common: &lightrag-common
+  image: ghcr.io/hkuds/lightrag:latest
+  env_file:
+    - .env
+  environment:
+    - TIKTOKEN_CACHE_DIR=/app/data/tiktoken
+  volumes:
+    - ./data/rag_storage:/app/data/rag_storage
+    - ./data/inputs:/app/data/inputs
+    - ./data/tiktoken:/app/data/tiktoken
+    - ./config.ini:/app/config.ini
+    - ./.env:/app/.env
+  restart: unless-stopped
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  networks: [ragnet]     # <—— 加入同一网络
+
+services:
+  lightrag-9622:
+    <<: *lightrag-common
+    container_name: lightrag-9622
+    environment:
+      - PORT=9622
+      - WORKSPACE=EmailRAG
+    ports:
+      - "9622:9622"
+
+  lightrag-9623:
+    <<: *lightrag-common
+    container_name: lightrag-9623
+    environment:
+      - PORT=9623
+      - WORKSPACE=ProfileRAG
+    ports:
+      - "9623:9623"

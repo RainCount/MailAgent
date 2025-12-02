@@ -1,0 +1,63 @@
+version: "3.8"
+
+networks:
+  ragnet:
+    name: ragnet
+    driver: bridge
+
+volumes:
+  pgdata:
+  pginit:
+  neo4j_data:
+  neo4j_logs:
+  neo4j_plugins:
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17-trixie
+    container_name: pgvector
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lightrag
+      POSTGRES_USER: lightrag
+      POSTGRES_PASSWORD: asd123123
+      # 开启可选优化：根据机器内存自行调整
+      PGDATA: /var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks: [ragnet]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lightrag -d lightrag"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - pginit:/docker-entrypoint-initdb.d
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro # 放初始化 SQL（见下文）
+
+  neo4j:
+    image: neo4j:5.26.13
+    container_name: neo4j
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: neo4j/asd123123
+      NEO4J_dbms_default__database: neo4j
+      NEO4J_PLUGINS: '["apoc"]'
+      # 适当的内存设置（按机器内存调整）
+      NEO4J_server_memory_pagecache_size: 1G
+      NEO4J_server_jvm_additional: "-Xms1G -Xmx1G"
+    ports:
+      - "7687:7687"   # bolt
+      - "7474:7474"   # http
+    networks: [ragnet]
+    healthcheck:
+      # HTTP 首页可无鉴权访问，用于基础健康检查
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 > /dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+      - neo4j_plugins:/plugins
